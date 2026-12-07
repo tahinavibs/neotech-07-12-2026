@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salutation</title>
+<style>
+  :root {
+    --fond: #eef3f1;
+    --texte: #16302b;
+    --accent: #e0a526;
+    --doux: #5c7a72;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fond: #10211d;
+      --texte: #eaf2ef;
+      --accent: #f0b93a;
+      --doux: #9db8b0;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid;
+    place-items: center;
+    background: var(--fond);
+    color: var(--texte);
+    font-family: Georgia, "Times New Roman", serif;
+    padding: 2rem;
+    text-align: center;
+  }
+  main { max-width: 36rem; }
+  .soleil {
+    width: 4.5rem; height: 4.5rem;
+    margin: 0 auto 1.5rem;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: lever 1.2s ease-out both;
+  }
+  h1 {
+    font-size: clamp(2.5rem, 9vw, 4.5rem);
+    font-weight: normal;
+    line-height: 1.1;
+    margin: 0 0 1rem;
+  }
+  p { color: var(--doux); font-size: 1.15rem; line-height: 1.6; margin: 0; }
+  @keyframes lever {
+    from { transform: translateY(1.5rem); opacity: 0; }
+    to   { transform: none; opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { .soleil { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="soleil" aria-hidden="true"></div>
+  <h1 id="salut">Bonjour !</h1>
+  <p>Bienvenue sur ma page. Ravi de vous accueillir.</p>
+</main>
+<script>
+  var h = new Date().getHours();
+  var texte = h < 5 ? "Bonne nuit !" : h < 18 ? "Bonjour !" : "Bonsoir !";
+  document.getElementById("salut").textContent = texte;
+</script>
+</body>
+</html>
