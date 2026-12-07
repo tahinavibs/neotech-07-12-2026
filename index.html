@@ -1,0 +1,80 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bienvenue</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Configuration Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#4F46E5"
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="min-h-screen bg-slate-950 flex items-center justify-center p-6">
+
+    <!-- Carte principale -->
+    <main class="w-full max-w-lg bg-white rounded-3xl p-8 md:p-12 text-center shadow-2xl">
+
+        <!-- Icône -->
+        <div class="w-20 h-20 bg-indigo-100 rounded-2xl flex items-center justify-center mx-auto mb-6">
+            <span class="text-4xl">👋</span>
+        </div>
+
+        <!-- Titre -->
+        <h1 class="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
+            Bienvenue !
+        </h1>
+
+        <!-- Description -->
+        <p class="text-slate-500 leading-relaxed mb-8">
+            Nous sommes ravis de vous accueillir.
+            Merci de votre visite et profitez pleinement
+            de votre expérience !
+        </p>
+
+        <!-- Bouton -->
+        <button
+            onclick="showMessage()"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-4 px-6 rounded-xl transition duration-300 shadow-lg shadow-indigo-200"
+        >
+            Découvrir
+        </button>
+
+        <!-- Zone de notification -->
+        <div id="notification"
+            class="hidden mt-6 p-4 rounded-xl bg-green-50 border border-green-200 text-green-700 text-sm font-medium">
+            🎉 Félicitations ! Vous avez cliqué sur le bouton.
+        </div>
+
+        <!-- Footer -->
+        <p class="text-xs text-slate-400 mt-10">
+            © 2026 - Tous droits réservés.
+        </p>
+
+    </main>
+
+    <!-- JavaScript -->
+    <script>
+        function showMessage() {
+            const notification = document.getElementById("notification");
+
+            notification.classList.remove("hidden");
+            notification.classList.add("animate-pulse");
+        }
+    </script>
+
+</body>
+</html>
