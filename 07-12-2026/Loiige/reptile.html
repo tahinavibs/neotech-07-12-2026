@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reptile squelette</title>
+<style>
+:root{color-scheme:dark;--bg:#161616;--fg:#e8e8e8;--dim:#888}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+p{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));margin:0;text-align:center;font:14px system-ui,sans-serif;color:var(--dim);pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<p>Bouge le curseur ou touche l’écran : le reptile te poursuit</p>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H;
+function resize(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',resize);resize();
+
+const mouse={x:W*0.7,y:H*0.4};
+addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+addEventListener('pointerdown',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+
+const N=38,L=12,MAXBEND=0.38;
+const p=[];for(let i=0;i<N;i++)p.push({x:W/2-i*L,y:H/2});
+let heading=0;
+
+const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+// Pattes : index de la hanche, côté (+1/-1)
+const legs=[{i:5,s:-1},{i:5,s:1},{i:17,s:-1},{i:17,s:1}].map(l=>({...l,x:0,y:0,fx:0,fy:0,tx:0,ty:0,t:0,step:false,init:false}));
+const partner=[3,2,1,0];
+const L1=48,L2=52;
+
+function frame(vec,i){ // direction avant + normale au point i
+  const a=p[Math.max(i-1,0)],b=p[Math.min(i+1,N-1)];
+  let dx=a.x-b.x,dy=a.y-b.y;const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;
+  return {fx:dx,fy:dy,nx:-dy,ny:dx};
+}
+
+function update(){
+  const h=p[0];
+  const dx=mouse.x-h.x,dy=mouse.y-h.y,dist=Math.hypot(dx,dy);
+  heading+=clamp(wrap(Math.atan2(dy,dx)-heading),-0.07,0.07);
+  const speed=clamp(dist*0.04,0,3.2);
+  if(dist>25){h.x+=Math.cos(heading)*speed;h.y+=Math.sin(heading)*speed}
+  for(let i=1;i<N;i++){
+    let a;
+    const q=p[i-1],r=p[i];
+    if(i===1){a=Math.atan2(r.y-q.y,r.x-q.x)}
+    else{
+      const a0=Math.atan2(q.y-p[i-2].y,q.x-p[i-2].x);
+      const a1=Math.atan2(r.y-q.y,r.x-q.x);
+      a=a0+clamp(wrap(a1-a0),-MAXBEND,MAXBEND);
+    }
+    r.x=q.x+Math.cos(a)*L;r.y=q.y+Math.sin(a)*L;
+  }
+  legs.forEach((g,k)=>{
+    const hip=p[g.i],f=frame(0,g.i);
+    g.x=hip.x;g.y=hip.y;
+    const hx=hip.x+f.nx*g.s*75+f.fx*20,hy=hip.y+f.ny*g.s*75+f.fy*20;
+    if(!g.init){g.fx=hx;g.fy=hy;g.init=true}
+    if(g.step){
+      g.t+=0.14;const t=Math.min(g.t,1),e=t*t*(3-2*t);
+      g.fx=g.ox+(g.tx-g.ox)*e;g.fy=g.oy+(g.ty-g.oy)*e;
+      if(t>=1)g.step=false;
+    }else if(Math.hypot(g.fx-hx,g.fy-hy)>58&&!legs[partner[k]].step){
+      g.step=true;g.t=0;g.ox=g.fx;g.oy=g.fy;g.tx=hx+f.fx*28;g.ty=hy+f.fy*28;
+    }
+  });
+}
+
+function line(a,b){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y)}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(235,235,235,.85)';ctx.lineWidth=1.5;ctx.lineCap='round';ctx.lineJoin='round';
+
+  // Pattes
+  legs.forEach(g=>{
+    const f=frame(0,g.i);
+    let dx=g.fx-g.x,dy=g.fy-g.y,d=Math.hypot(dx,dy)||1;
+    const dd=Math.min(d,L1+L2-1);dx/=d;dy/=d;
+    const a=(L1*L1-L2*L2+dd*dd)/(2*dd),hh=Math.sqrt(Math.max(L1*L1-a*a,0));
+    let px=-dy,py=dx;if(px*f.nx*g.s+py*f.ny*g.s<0){px=-px;py=-py}
+    const kx=g.x+dx*a+px*hh,ky=g.y+dy*a+py*hh;
+    const fx=g.x+dx*dd,fy=g.y+dy*dd;
+    ctx.beginPath();ctx.moveTo(g.x,g.y);ctx.lineTo(kx,ky);ctx.lineTo(fx,fy);ctx.stroke();
+    const base=Math.atan2(fy-ky,fx-kx);
+    ctx.beginPath();
+    for(let t=-2;t<=2;t++){const an=base+t*0.35;ctx.moveTo(fx,fy);ctx.lineTo(fx+Math.cos(an)*13,fy+Math.sin(an)*13)}
+    ctx.stroke();
+  });
+
+  // Côtes
+  ctx.lineWidth=1.2;
+  ctx.beginPath();
+  for(let i=2;i<=20;i++){
+    const t=(i-2)/18,len=18+46*Math.sin(Math.PI*(0.12+0.8*t));
+    const f=frame(0,i),o=p[i];
+    for(const s of[-1,1]){
+      const tx=o.x+f.nx*s*len-f.fx*len*0.45,ty=o.y+f.ny*s*len-f.fy*len*0.45;
+      ctx.moveTo(o.x,o.y);
+      ctx.quadraticCurveTo(o.x+f.nx*s*len*0.8,o.y+f.ny*s*len*0.8,tx,ty);
+    }
+  }
+  ctx.stroke();
+
+  // Queue (petites arêtes)
+  ctx.beginPath();
+  for(let i=21;i<N;i++){
+    const k=1-(i-21)/(N-21),len=4+11*k,f=frame(0,i),o=p[i];
+    for(const s of[-1,1]){
+      ctx.moveTo(o.x,o.y);
+      ctx.lineTo(o.x+f.nx*s*len-f.fx*len*0.7,o.y+f.ny*s*len-f.fy*len*0.7);
+    }
+  }
+  ctx.stroke();
+
+  // Tête (petites plumes)
+  ctx.beginPath();
+  for(let i=0;i<2;i++){
+    const f=frame(0,i),o=p[i];
+    for(const s of[-1,1]){ctx.moveTo(o.x,o.y);ctx.lineTo(o.x+f.nx*s*9+f.fx*6,o.y+f.ny*s*9+f.fy*6)}
+  }
+  ctx.stroke();
+
+  // Colonne vertébrale
+  ctx.lineWidth=2;ctx.beginPath();
+  ctx.moveTo(p[0].x,p[0].y);for(let i=1;i<N;i++)ctx.lineTo(p[i].x,p[i].y);
+  ctx.stroke();
+  ctx.lineWidth=1.2;ctx.beginPath();
+  ctx.arc(p[N-1].x,p[N-1].y,4,0,Math.PI*2);ctx.stroke();
+}
+
+(function loop(){update();draw();requestAnimationFrame(loop)})();
+</script>
+</body>
+</html>
